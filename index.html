@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>股價計算程式 - 六算法試算</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        :root {
+            --primary-blue: #2563eb;
+            --hover-blue: #1d4ed8;
+            --bg-gray: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-gray);
+            color: #1e293b;
+            font-size: 17px;
+        }
+
+        .section-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+        }
+
+        /* 優化按鈕樣式 */
+        .btn-method {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid #cbd5e1;
+            background-color: white;
+            color: #64748b;
+            border-radius: 9999px; /* 藥丸形狀 */
+            font-size: 16px;
+            font-weight: 500;
+            line-height: 1.4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .btn-method:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+            background-color: #f0f7ff;
+        }
+
+        .btn-method.active {
+            background-color: var(--primary-blue);
+            color: white;
+            border-color: var(--primary-blue);
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .header-title {
+            font-size: 19px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px 0;
+            margin-bottom: 16px;
+            border-radius: 8px;
+        }
+
+        .info-content {
+            font-size: 15.5px;
+            line-height: 1.8;
+            color: #334155;
+        }
+
+        .info-content strong {
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        .formula-box {
+            background-color: #fffbeb;
+            border-left: 5px solid #f59e0b;
+        }
+
+        input {
+            font-size: 16.5px !important;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            outline: none;
+        }
+
+        .label-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        .result-item {
+            transition: transform 0.2s;
+        }
+        .result-item:hover {
+            transform: scale(1.01);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto space-y-8">
+
+        <!-- 頂部大標題 -->
+        <div class="flex flex-col items-center justify-center pt-4 pb-2">
+            <div class="bg-blue-600 p-4 rounded-2xl shadow-xl shadow-blue-200 mb-4">
+                <i data-lucide="trending-up" class="w-12 h-12 text-white"></i>
+            </div>
+            <h1 class="text-3xl font-black text-slate-800 tracking-wider">股價計算程式</h1>
+            <p class="text-slate-500 mt-2 font-medium">智慧化六大估算法 · 精準掌握投資價值</p>
+        </div>
+        
+        <!-- 頂部說明標籤 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <!-- 使用時機 -->
+            <div class="section-card p-6 flex flex-col h-full">
+                <h2 class="header-title bg-blue-600 text-white shadow-lg">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                    使用時機
+                </h2>
+                <div class="info-content space-y-1">
+                    <p><strong>近4季EPS：</strong>用於獲利穩定(無突破)的公司</p>
+                    <p><strong>預估EPS：</strong>用於獲利成長(有突破)的公司</p>
+                </div>
+            </div>
+            
+            <!-- 本益比介紹 -->
+            <div class="section-card p-6 flex flex-col h-full">
+                <h2 class="header-title bg-slate-700 text-white shadow-lg">
+                    <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+                    本益比介紹
+                </h2>
+                <div class="info-content space-y-1">
+                    <p><strong>固定式：</strong>參考歷年平均本益比最高及最低</p>
+                    <p><strong>滾動式：</strong>參考近240天(8個月)平均本益比</p>
+                    <p><strong>預估式：</strong>估算出的平均本益比 (獲利起伏大)</p>
+                </div>
+            </div>
+
+            <!-- 核心公式 -->
+            <div class="section-card p-6 flex flex-col h-full">
+                <h2 class="header-title bg-amber-500 text-white shadow-lg">
+                    <i data-lucide="settings" class="w-6 h-6"></i>
+                    核心公式
+                </h2>
+                <div class="info-content space-y-1">
+                    <p><strong>盈餘成長率 =</strong> ROE x (1 - 盈餘配發率%)</p>
+                    <p><strong>預估EPS =</strong> 近4季EPS x (1 + 盈餘成長率%)</p>
+                    <p><strong>本益比標準差 =</strong> (最高PE - 最低PE) / 5</p>
+                    <p><strong>預估本益比 =</strong> 盈餘成長率</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 優化後的藥丸按鈕區 -->
+        <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+            <button onclick="selectMethod(1)" id="btn-1" class="btn-method p-4 text-center active">近4季EPS<br>固定式</button>
+            <button onclick="selectMethod(2)" id="btn-2" class="btn-method p-4 text-center">近4季EPS<br>滾動式</button>
+            <button onclick="selectMethod(3)" id="btn-3" class="btn-method p-4 text-center">近4季EPS<br>預估式</button>
+            <button onclick="selectMethod(4)" id="btn-4" class="btn-method p-4 text-center">預估EPS<br>固定式</button>
+            <button onclick="selectMethod(5)" id="btn-5" class="btn-method p-4 text-center">預估EPS<br>滾動式</button>
+            <button onclick="selectMethod(6)" id="btn-6" class="btn-method p-4 text-center">預估EPS<br>預估式</button>
+        </div>
+
+        <!-- 主試算區域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- 左側：輸入資訊 -->
+            <div class="lg:col-span-7 section-card p-8">
+                <div class="flex items-center justify-between mb-6 border-b border-slate-100 pb-4">
+                    <h3 class="text-xl font-bold text-slate-800 flex items-center">
+                        <i data-lucide="edit-3" class="w-6 h-6 mr-3 text-blue-500"></i>
+                        輸入估算資訊
+                    </h3>
+                    <span id="method-tag" class="bg-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest">模式 1</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="flex flex-col">
+                        <label class="label-text">股票名稱 / 代碼</label>
+                        <input type="text" id="in-name" placeholder="例如：台積電" class="border-2 border-slate-200 p-3 rounded-xl">
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="label-text flex justify-between">
+                            近 4 季 EPS
+                            <a href="https://goodinfo.tw" target="_blank" class="text-blue-500 text-xs font-normal underline">Goodinfo 查詢</a>
+                        </label>
+                        <input type="number" id="in-eps" value="0" step="0.01" class="border-2 border-slate-200 p-3 rounded-xl font-mono" oninput="runCalc()">
+                    </div>
+
+                    <div id="field-roe" class="flex flex-col hidden">
+                        <label class="label-text flex justify-between">
+                            近 4 季 ROE (%)
+                            <a href="https://goodinfo.tw" target="_blank" class="text-blue-500 text-xs font-normal underline">Goodinfo 查詢</a>
+                        </label>
+                        <input type="number" id="in-roe" value="0" step="0.1" class="border-2 border-slate-200 p-3 rounded-xl font-mono" oninput="runCalc()">
+                    </div>
+
+                    <div id="field-payout" class="flex flex-col hidden">
+                        <label class="label-text flex justify-between">
+                            盈餘配發率 (%)
+                            <a href="https://goodinfo.tw" target="_blank" class="text-blue-500 text-xs font-normal underline">Goodinfo 查詢</a>
+                        </label>
+                        <input type="number" id="in-payout" value="0" step="0.1" class="border-2 border-slate-200 p-3 rounded-xl font-mono" oninput="runCalc()">
+                    </div>
+
+                    <div id="field-pe-high" class="flex flex-col">
+                        <label class="label-text flex justify-between">
+                            3年平均最高本益比
+                            <a href="https://goodinfo.tw" target="_blank" class="text-blue-500 text-xs font-normal underline">Goodinfo 查詢</a>
+                        </label>
+                        <input type="number" id="in-pe-high" value="0" step="0.1" class="border-2 border-slate-200 p-3 rounded-xl font-mono" oninput="runCalc()">
+                    </div>
+
+                    <div id="field-pe-low" class="flex flex-col">
+                        <label class="label-text flex justify-between">
+                            3年平均最低本益比
+                            <a href="https://goodinfo.tw" target="_blank" class="text-blue-500 text-xs font-normal underline">Goodinfo 查詢</a>
+                        </label>
+                        <input type="number" id="in-pe-low" value="0" step="0.1" class="border-2 border-slate-200 p-3 rounded-xl font-mono" oninput="runCalc()">
+                    </div>
+
+                    <div id="field-pe-avg" class="flex flex-col hidden">
+                        <label class="label-text flex justify-between">
+                            近 240 天平均本益比
+                            <a id="histock-link" href="https://histock.tw/stock/2317/本益比" target="_blank" class="text-blue-500 text-xs font-normal underline">HiStock 查詢</a>
+                        </label>
+                        <input type="number" id="in-pe-avg" value="0" step="0.1" class="border-2 border-slate-200 p-3 rounded-xl font-mono" oninput="runCalc()">
+                    </div>
+
+                    <div id="field-pe-est" class="flex flex-col hidden">
+                        <label class="label-text">預估本益比</label>
+                        <input type="number" id="in-pe-est" placeholder="由盈餘成長率自動帶入" step="0.1" class="border-2 border-slate-200 p-3 rounded-xl bg-slate-50 font-mono" oninput="runCalc()">
+                    </div>
+                </div>
+
+                <div class="mt-8 p-5 formula-box rounded-xl text-[16px]">
+                    <p class="font-bold text-amber-800 mb-2 flex items-center">
+                        <i data-lucide="info" class="w-5 h-5 mr-2"></i>
+                        當前運算邏輯：
+                    </p>
+                    <p id="logic-text" class="text-amber-900 leading-relaxed font-medium"></p>
+                </div>
+            </div>
+
+            <!-- 右側：估算結果 -->
+            <div class="lg:col-span-5 section-card p-8 bg-slate-50 border-none">
+                <h3 class="text-xl font-bold text-slate-800 mb-6 border-b border-slate-200 pb-4 flex items-center">
+                    <i data-lucide="calculator" class="w-6 h-6 mr-3 text-slate-600"></i>
+                    估算結果報表
+                </h3>
+                
+                <div id="intermediate-data" class="grid grid-cols-2 gap-4 mb-8"></div>
+
+                <div id="price-output" class="space-y-4 text-center">
+                    <div class="text-slate-400 italic py-16 flex flex-col items-center">
+                        <i data-lucide="trending-up" class="w-12 h-12 mb-2 opacity-20"></i>
+                        請輸入數據進行試算
+                    </div>
+                </div>
+
+                <div class="mt-8 text-[12px] text-slate-400 text-right leading-relaxed font-medium">
+                    * 本程式僅供試算參考，投資請謹慎評估風險。<br>
+                    * 數據來源請參考各大財經網站。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMethod = 1;
+
+        window.onload = () => {
+            lucide.createIcons();
+            selectMethod(1);
+        };
+
+        function selectMethod(m) {
+            currentMethod = m;
+            for(let i=1; i<=6; i++){
+                document.getElementById(`btn-${i}`).classList.remove('active');
+            }
+            document.getElementById(`btn-${m}`).classList.add('active');
+            document.getElementById('method-tag').innerText = `模式 ${m}`;
+
+            const f = {
+                roe: [3, 4, 5, 6],
+                payout: [3, 4, 5, 6],
+                peHigh: [1, 4],
+                peLow: [1, 4],
+                peAvg: [2, 5],
+                peEst: [3, 6]
+            };
+
+            document.getElementById('field-roe').classList.toggle('hidden', !f.roe.includes(m));
+            document.getElementById('field-payout').classList.toggle('hidden', !f.payout.includes(m));
+            document.getElementById('field-pe-high').classList.toggle('hidden', !f.peHigh.includes(m));
+            document.getElementById('field-pe-low').classList.toggle('hidden', !f.peLow.includes(m));
+            document.getElementById('field-pe-avg').classList.toggle('hidden', !f.peAvg.includes(m));
+            document.getElementById('field-pe-est').classList.toggle('hidden', !f.peEst.includes(m));
+
+            const logicLabels = [
+                "",
+                "近4季EPS × 3年平均本益比標準差 × 固定式本益比級距",
+                "近4季EPS × 近 240 天平均本益比 × 滾動式本益比級距",
+                "近4季EPS × 預估式本益比 × 預估式本益比級距",
+                "預估EPS × 3年平均本益比標準差 × 固定式本益比級距",
+                "預估EPS × 近 240 天平均本益比 × 滾動式本益比級距",
+                "預估EPS × 預估式本益比 × 預估式本益比級距"
+            ];
+            document.getElementById('logic-text').innerText = logicLabels[m];
+
+            runCalc();
+        }
+
+        function runCalc() {
+            const eps = parseFloat(document.getElementById('in-eps').value) || 0;
+            const roe = parseFloat(document.getElementById('in-roe').value) || 0;
+            const payout = parseFloat(document.getElementById('in-payout').value) || 0;
+            const peHigh = parseFloat(document.getElementById('in-pe-high').value) || 0;
+            const peLow = parseFloat(document.getElementById('in-pe-low').value) || 0;
+            const peAvg = parseFloat(document.getElementById('in-pe-avg').value) || 0;
+            
+            const growthRate = roe * (1 - (payout / 100));
+            
+            const peEstField = document.getElementById('in-pe-est');
+            if ([3, 6].includes(currentMethod)) {
+                peEstField.value = growthRate.toFixed(2);
+            }
+            const peEstValue = parseFloat(peEstField.value) || growthRate;
+
+            const estEps = eps * (1 + (growthRate / 100));
+            const peSD = (peHigh - peLow) / 5;
+            const baseEps = (currentMethod >= 4) ? estEps : eps;
+            
+            let interHtml = "";
+            if ([3, 4, 5, 6].includes(currentMethod)) {
+                interHtml += `<div class="bg-blue-50 p-3 rounded-xl border border-blue-100 text-center">
+                                <p class="text-[13px] text-blue-600 font-black mb-1">盈餘成長率</p>
+                                <p class="text-[19px] font-mono font-bold">${growthRate.toFixed(2)}%</p>
+                              </div>`;
+            }
+            if (currentMethod >= 4) {
+                interHtml += `<div class="bg-emerald-50 p-3 rounded-xl border border-emerald-100 text-center">
+                                <p class="text-[13px] text-emerald-600 font-black mb-1">預估 EPS</p>
+                                <p class="text-[19px] font-mono font-bold">${estEps.toFixed(2)}</p>
+                              </div>`;
+            }
+            if ([1, 4].includes(currentMethod)) {
+                interHtml += `<div class="bg-amber-50 p-3 rounded-xl border border-amber-100 text-center col-span-2">
+                                <p class="text-[13px] text-amber-600 font-black mb-1">本益比標準差</p>
+                                <p class="text-[19px] font-mono font-bold">${peSD.toFixed(2)}</p>
+                              </div>`;
+            }
+            document.getElementById('intermediate-data').innerHTML = interHtml;
+
+            let levels = [];
+            if (currentMethod === 1 || currentMethod === 4) {
+                levels = [
+                    { name: "特價區", pe: peLow, color: "red" },
+                    { name: "便宜區", pe: peLow + peSD, color: "orange" },
+                    { name: "合理(下)", pe: peLow + peSD * 2, color: "green" },
+                    { name: "合理(上)", pe: peLow + peSD * 3, color: "green" },
+                    { name: "昂貴區", pe: peLow + peSD * 4, color: "blue" },
+                    { name: "瘋狂區", pe: peHigh, color: "purple" }
+                ];
+            } else if (currentMethod === 2 || currentMethod === 5) {
+                levels = [
+                    { name: "特價區", pe: peAvg * 0.618, color: "red" },
+                    { name: "便宜區", pe: peAvg * 0.8, color: "orange" },
+                    { name: "合理區", pe: peAvg * 1.0, color: "green" },
+                    { name: "昂貴區", pe: peAvg * 1.2, color: "blue" },
+                    { name: "瘋狂區", pe: peAvg * 1.382, color: "purple" }
+                ];
+            } else if (currentMethod === 3 || currentMethod === 6) {
+                levels = [
+                    { name: "便宜區", pe: peEstValue * 0.875, color: "orange" },
+                    { name: "合理區", pe: peEstValue * 1.0, color: "green" },
+                    { name: "昂貴區", pe: peEstValue * 1.25, color: "blue" }
+                ];
+            }
+
+            if (eps === 0 && baseEps === 0) {
+                document.getElementById('price-output').innerHTML = `
+                <div class="text-slate-400 italic py-16 flex flex-col items-center">
+                    <i data-lucide="trending-up" class="w-12 h-12 mb-2 opacity-20"></i>
+                    請輸入數據進行試算
+                </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            const colorMap = {
+                red: "border-red-500 text-red-700 bg-red-50 shadow-red-100",
+                orange: "border-orange-500 text-orange-700 bg-orange-50 shadow-orange-100",
+                green: "border-emerald-600 text-emerald-800 bg-emerald-50 shadow-emerald-100",
+                blue: "border-blue-500 text-blue-700 bg-blue-50 shadow-blue-100",
+                purple: "border-purple-600 text-purple-700 bg-purple-50 shadow-purple-100"
+            };
+
+            document.getElementById('price-output').innerHTML = levels.map(l => {
+                // 使用 Math.floor 確保不進行四捨五入並去除小數點
+                const finalPrice = Math.floor(baseEps * l.pe);
+                
+                return `
+                    <div class="result-item flex items-center justify-between p-5 border-l-8 rounded-xl shadow-sm text-left ${colorMap[l.color]}">
+                        <div>
+                            <span class="font-black text-[18px] tracking-tight">${l.name}</span>
+                            <div class="text-[12px] opacity-70 font-mono mt-0.5">PE: ${l.pe.toFixed(2)}</div>
+                        </div>
+                        <div class="text-2xl font-black font-mono">
+                            <span class="text-sm font-normal mr-1">$</span>${finalPrice}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
